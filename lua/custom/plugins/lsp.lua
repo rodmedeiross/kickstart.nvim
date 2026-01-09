@@ -4,7 +4,7 @@
 return {
   -- LSP Configuration & Plugins
   'neovim/nvim-lspconfig',
-  event = { "BufReadPost" },
+  event = { 'BufReadPre', 'BufNewFile' },
   dependencies = {
     -- Automatically install LSPs to stdpath for neovim
     'williamboman/mason.nvim',
@@ -80,36 +80,35 @@ return {
       clangd = {},
 
       gopls = {
-        filetypes = { "go", "gomod", "gowork", "gotmpl" },
+        filetypes = { 'go', 'gomod', 'gowork', 'gotmpl' },
         settings = {
           gopls = {
             completeUnimported = true,
             usePlaceholders = true,
             analyses = {
               unusedparams = true,
-            }
-          }
-        }
+            },
+          },
+        },
       },
 
       pyright = {},
 
       rust_analyzer = {
         filetypes = {
-          "rust",
+          'rust',
         },
-        completeUnimported = true,
         settings = {
-          ['rust_analyzer'] = {
+          ['rust-analyzer'] = {
             cargo = {
               allFeatures = true,
-            }
-          }
-        }
+            },
+          },
+        },
       },
 
-      tsserver = {
-        filetypes = { "typescript", "typescriptreact", "typescript.tsx" },
+      ts_ls = {
+        filetypes = { 'typescript', 'typescriptreact', 'typescript.tsx', 'javascript', 'javascriptreact' },
       },
 
       html = { filetypes = { 'html', 'twig', 'hbs' } },
@@ -117,17 +116,27 @@ return {
       tailwindcss = {},
 
       lua_ls = {
-        Lua = {
-          workspace = { checkThirdParty = false },
-          telemetry = { enable = false },
+        settings = {
+          Lua = {
+            workspace = { checkThirdParty = false },
+            telemetry = { enable = false },
+          },
         },
       },
 
       jdtls = {},
       csharp_ls = {},
 
-      -- Haskell Stuff
-      hls = {},
+      -- Haskell Stuff (installed via GHCup)
+      hls = {
+        cmd = { vim.fn.expand '~/.ghcup/bin/haskell-language-server-wrapper', '--lsp' },
+        filetypes = { 'haskell', 'lhaskell', 'cabal' },
+        settings = {
+          haskell = {
+            formattingProvider = "ormolu"
+          }
+        },
+      },
 
       -- f# Stuff
       fsautocomplete = {},
@@ -143,26 +152,87 @@ return {
     -- Ensure the servers above are installed
     local mason_lspconfig = require 'mason-lspconfig'
 
+    -- Servers installed externally (not via Mason)
+    local external_servers = { 'hls' }
+
+    -- Filter out external servers from Mason's ensure_installed
+    local mason_servers = vim.tbl_filter(function(name)
+      return not vim.tbl_contains(external_servers, name)
+    end, vim.tbl_keys(servers))
+
     mason_lspconfig.setup {
-      ensure_installed = vim.tbl_keys(servers),
+      ensure_installed = mason_servers,
+      automatic_installation = true,
     }
 
-    mason_lspconfig.setup_handlers {
-      function(server_name)
-        require('lspconfig')[server_name].setup {
+    local use_new_api = vim.lsp.config and vim.lsp.enable
+    local lspconfig_util = require 'lspconfig.util'
+
+    if use_new_api then
+      for server_name, server_config in pairs(servers) do
+        local config = vim.tbl_deep_extend('force', {
           capabilities = capabilities,
           on_attach = on_attach,
-          settings = servers[server_name],
-          filetypes = (servers[server_name] or {}).filetypes,
+        }, server_config)
+
+        -- HLS needs an explicit root_dir (and single-file support) when installed outside Mason.
+        if server_name == 'hls' then
+          config.root_dir = function(bufnr, on_dir)
+            local fname = vim.api.nvim_buf_get_name(bufnr)
+            local root = lspconfig_util.root_pattern('hie.yaml', 'stack.yaml', 'cabal.project', '*.cabal', 'package.yaml')(fname)
+              or vim.fn.getcwd()
+            on_dir(root)
+          end
+          config.single_file_support = true
+        end
+
+        vim.lsp.config(server_name, config)
+      end
+
+      vim.lsp.enable(vim.tbl_keys(servers))
+      -- Ensure already-open buffers get an LSP attach pass.
+      vim.schedule(function()
+        vim.cmd.doautoall('nvim.lsp.enable FileType')
+      end)
+    else
+      -- Legacy nvim-lspconfig setup for Nvim < 0.11
+      local lspconfig = require 'lspconfig'
+
+      for server_name, server_config in pairs(servers) do
+        local config = {
+          capabilities = capabilities,
+          on_attach = on_attach,
         }
-      end,
-    }
+
+        if server_config.settings then
+          config.settings = server_config.settings
+        end
+
+        if server_config.filetypes then
+          config.filetypes = server_config.filetypes
+        end
+
+        if server_config.cmd then
+          config.cmd = server_config.cmd
+        end
+
+        if server_name == 'hls' then
+          config.root_dir = function(fname)
+            return lspconfig_util.root_pattern('hie.yaml', 'stack.yaml', 'cabal.project', '*.cabal', 'package.yaml')(fname)
+              or vim.fn.getcwd()
+          end
+          config.single_file_support = true
+        end
+
+        lspconfig[server_name].setup(config)
+      end
+    end
 
     -- Gutter signs for LSP
-    local signs = { Error = " ", Warn = " ", Hint = "󰌶 ", Info = " " }
+    local signs = { Error = ' ', Warn = ' ', Hint = '󰌶 ', Info = ' ' }
 
     for type, icon in pairs(signs) do
-      local hl = "DiagnosticSign" .. type
+      local hl = 'DiagnosticSign' .. type
       vim.fn.sign_define(hl, { text = icon, texthl = hl, numhl = hl })
     end
 
