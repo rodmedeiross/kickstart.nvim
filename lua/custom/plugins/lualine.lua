@@ -81,11 +81,13 @@ local commandHistory = {
 -- }
 
 local autosessions = {
-  require('auto-session.lib').current_session_name,
+  function()
+    return require('auto-session').current_session_name() or ''
+  end,
 }
 
 local lsp_clients = function()
-  local clients = vim.lsp.get_active_clients()
+  local clients = vim.lsp.get_clients()
   local clients_lists = {}
   local copilot = nil
 

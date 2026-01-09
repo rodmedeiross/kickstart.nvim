@@ -4,16 +4,54 @@
 
 This repo is a fork of [kickstart.vim](https://github.com/nvim-lua/kickstart.nvim) made by [Tjdevries](https://github.com/tjdevries) with some changes that I do.
 
-Kickstart.nvim targets *only* the latest ['stable'](https://github.com/neovim/neovim/releases/tag/stable) and latest ['nightly'](https://github.com/neovim/neovim/releases/tag/nightly) of Neovim. If you are experiencing issues, please make sure you have the latest versions.
+**⚠️ Requires Neovim 0.11+** (uses new `vim.lsp.config` API)
 
 Distribution Alternatives:
 - [LazyVim](https://www.lazyvim.org/): A delightful distribution maintained by @folke (the author of lazy.nvim, the package manager used here)
 
+### Prerequisites
+
+#### Required
+
+| Dependency | Purpose |
+|------------|---------|
+| [Neovim 0.11+](https://neovim.io/) | Uses new `vim.lsp.config` API |
+| [Git](https://git-scm.com/) | Plugin manager (lazy.nvim) clones plugins |
+| [Node.js](https://nodejs.org/) | Required for many LSPs (ts_ls, tailwindcss, eslint_d, prettier) |
+| C Compiler (gcc/clang) | Treesitter compiles parsers |
+| [ripgrep](https://github.com/BurntSushi/ripgrep) | Telescope live grep |
+| [Nerd Font](https://www.nerdfonts.com/) | Icons display correctly |
+
+#### Optional (per language)
+
+| Language | Requirements |
+|----------|-------------|
+| Go | `go` binary in PATH |
+| Rust | `rustc` and `cargo` in PATH |
+| Python | `python3` in PATH |
+| Haskell | `ghc` and `cabal`/`stack` in PATH |
+| F# | `.NET SDK` |
+| Java | `JDK 17+` |
+
+#### Quick Install (macOS)
+
+```bash
+brew install neovim git node ripgrep
+
+# Install a Nerd Font
+brew install --cask font-jetbrains-mono-nerd-font
+```
+
+#### Quick Install (Ubuntu/Debian)
+
+```bash
+# Neovim 0.11+: https://github.com/neovim/neovim/releases
+sudo apt install git nodejs npm ripgrep build-essential
+```
+
 ### Installation
 
-Requirements:
-* Make sure to review the readmes of the plugins if you are experiencing errors. In particular:
-  * [ripgrep](https://github.com/BurntSushi/ripgrep#installation) is required for multiple [telescope](https://github.com/nvim-telescope/telescope.nvim#suggested-dependencies) pickers.
+* Make sure to review the readmes of the plugins if you are experiencing errors.
 * See [Windows Installation](#Windows-Installation) if you have trouble with `telescope-fzf-native`
 
 Neovim's configurations are located under the following paths, depending on your OS:
@@ -34,7 +72,7 @@ git clone https://github.com/rodmedeiross/kickstart.nvim.git "${XDG_CONFIG_HOME:
 
 ```
 # on Windows
-git clone https://github.com/rodmedeiross/kickstart.nvim.git %userprofile%\AppData\Local\nvim\ 
+git clone https://github.com/rodmedeiross/kickstart.nvim.git %userprofile%\AppData\Local\nvim\
 ```
 
 ### Post Installation

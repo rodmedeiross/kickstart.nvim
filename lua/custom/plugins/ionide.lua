@@ -19,7 +19,5 @@ return {
   dependencies = {
     "neovim/nvim-lspconfig"
   },
-  config = {
-    ionide_setup()
-  }
+  config = ionide_setup,
 }

@@ -45,7 +45,7 @@ return {
   },
   {
     "sindrets/diffview.nvim",
-    evebt = "VeryLazy",
+    event = "VeryLazy",
     config = function()
       vim.keymap.set('n', '<leader>gd', '<CMD>DiffviewOpen<CR>', { desc = "Open [G]it [D]iffview" })
       vim.keymap.set('n', '<leader>gc', '<CMD>DiffviewClose<CR>', { desc = "Close [G]it [D]iffview" })

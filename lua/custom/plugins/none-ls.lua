@@ -18,6 +18,8 @@ return {
         completion = true,
         hover = false,
       },
+
+      handlers = {},
     })
   end,
 }
