@@ -1,107 +1,86 @@
-# Yet another fork of kickstart.nvim
+# nvim
 
-### Introduction
+Personal Neovim configuration. Started as a fork of [kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim)
+and grew into a modular layout managed by [lazy.nvim](https://github.com/folke/lazy.nvim).
 
-This repo is a fork of [kickstart.vim](https://github.com/nvim-lua/kickstart.nvim) made by [Tjdevries](https://github.com/tjdevries) with some changes that I do.
+**Requires Neovim 0.11+** (native `vim.lsp.config` / `vim.lsp.enable`).
 
-**⚠️ Requires Neovim 0.11+** (uses new `vim.lsp.config` API)
+## Layout
 
-Distribution Alternatives:
-- [LazyVim](https://www.lazyvim.org/): A delightful distribution maintained by @folke (the author of lazy.nvim, the package manager used here)
+```
+init.lua                  entry point: loads config/* then lazy.nvim
+lua/config/
+  options.lua             editor options (vim.o)
+  keymaps.lua             global keymaps (plugin keymaps live with each plugin)
+  autocmds.lua            autocommands
+  lazy.lua                lazy.nvim bootstrap; imports every folder below
+lua/plugins/              one file per plugin, grouped by area
+  ui/                     colorschemes, statusline, cmdline/notifications, dashboard
+  editor/                 finder, file explorer, git, sessions, terminal, navigation
+  coding/                 treesitter, completion, snippets, formatting
+  lsp/                    mason (tool install list), language servers, lua dev
+  dap/                    debugger core, UI and per-language adapters (dap/languages/*)
+  lang/                   language extras (Java via nvim-jdtls, F# via ionide)
+lua/util/                 small helpers shared by the files above
+after/lsp/<server>.lua    per-server overrides merged on top of nvim-lspconfig defaults
+ftplugin/java.lua         starts jdtls for Java buffers
+```
 
-### Prerequisites
+Adding a plugin: drop a spec file in the matching `lua/plugins/<area>/` folder.
+Adding a language server: install it through Mason (`lua/plugins/lsp/mason.lua`), enable it in
+`lua/plugins/lsp/lspconfig.lua`, and put settings in `after/lsp/<server>.lua` if needed.
 
-#### Required
+## Prerequisites
 
 | Dependency | Purpose |
 |------------|---------|
-| [Neovim 0.11+](https://neovim.io/) | Uses new `vim.lsp.config` API |
-| [Git](https://git-scm.com/) | Plugin manager (lazy.nvim) clones plugins |
-| [Node.js](https://nodejs.org/) | Required for many LSPs (ts_ls, tailwindcss, eslint_d, prettier) |
-| C Compiler (gcc/clang) | Treesitter compiles parsers |
+| [Neovim 0.11+](https://neovim.io/) | `vim.lsp.config` API |
+| [Git](https://git-scm.com/) | lazy.nvim clones plugins |
+| C compiler (clang/gcc) | Treesitter compiles parsers |
+| [Node.js](https://nodejs.org/) | ts_ls, tailwindcss, eslint_d, prettier, js-debug-adapter |
 | [ripgrep](https://github.com/BurntSushi/ripgrep) | Telescope live grep |
-| [Nerd Font](https://www.nerdfonts.com/) | Icons display correctly |
+| [Nerd Font](https://www.nerdfonts.com/) | Icons |
 
-#### Optional (per language)
+Per language:
 
 | Language | Requirements |
 |----------|-------------|
-| Go | `go` binary in PATH |
-| Rust | `rustc` and `cargo` in PATH |
+| Go | `go` in PATH |
+| Rust | `rustc` and `cargo` in PATH (also builds `lua-json5`) |
 | Python | `python3` in PATH |
-| Haskell | `ghc` and `cabal`/`stack` in PATH |
-| F# | `.NET SDK` |
-| Java | `JDK 17+` |
-
-#### Quick Install (macOS)
+| Haskell | GHCup with `haskell-language-server` (not installed by Mason) |
+| C# / F# | .NET SDK |
+| Java | JDK 21+ (`asdf install java temurin-21...` or `brew install openjdk@21`) |
+| Kotlin | JDK 17+ |
 
 ```bash
-brew install neovim git node ripgrep
-
-# Install a Nerd Font
+brew install neovim git ripgrep
 brew install --cask font-jetbrains-mono-nerd-font
 ```
 
-#### Quick Install (Ubuntu/Debian)
-
-```bash
-# Neovim 0.11+: https://github.com/neovim/neovim/releases
-sudo apt install git nodejs npm ripgrep build-essential
-```
-
-### Installation
-
-* Make sure to review the readmes of the plugins if you are experiencing errors.
-* See [Windows Installation](#Windows-Installation) if you have trouble with `telescope-fzf-native`
-
-Neovim's configurations are located under the following paths, depending on your OS:
-
-| OS | PATH |
-| :- | :--- |
-| Linux | `$XDG_CONFIG_HOME/nvim`, `~/.config/nvim` |
-| MacOS | `$XDG_CONFIG_HOME/nvim`, `~/.config/nvim` |
-| Windows | `%userprofile%\AppData\Local\nvim\` |
-
-Clone kickstart.nvim:
+## Install
 
 ```sh
-# on Linux and Mac
 git clone https://github.com/rodmedeiross/kickstart.nvim.git "${XDG_CONFIG_HOME:-$HOME/.config}"/nvim
-```
-
-
-```
-# on Windows
-git clone https://github.com/rodmedeiross/kickstart.nvim.git %userprofile%\AppData\Local\nvim\
-```
-
-### Post Installation
-
-Start Neovim
-
-```sh
-nvim
-```
-
-The `Lazy` plugin manager will start automatically on the first run and install the configured plugins - as can be seen in the introduction video. After the installation is complete you can press `q` to close the `Lazy` UI and **you are ready to go**! Next time you run nvim `Lazy` will no longer show up.
-
-If you would prefer to hide this step and run the plugin sync from the command line, you can use:
-
-```sh
 nvim --headless "+Lazy! sync" +qa
 ```
 
-### Windows Installation
+On first start lazy.nvim installs the plugins and Mason installs the tools listed in
+`lua/plugins/lsp/mason.lua`. `:checkhealth` reports anything missing.
 
-Installation may require installing build tools, and updating the run command for `telescope-fzf-native`
+## Keymaps worth knowing
 
-See `telescope-fzf-native` documentation for [more details](https://github.com/nvim-telescope/telescope-fzf-native.nvim#installation)
+Leader is `<Space>`. `<leader>` followed by a pause shows the available groups (which-key).
 
-This requires:
-
-- Install CMake, and the Microsoft C++ Build Tools on Windows
-
-```lua
-{'nvim-telescope/telescope-fzf-native.nvim', build = 'cmake -S. -Bbuild -DCMAKE_BUILD_TYPE=Release && cmake --build build --config Release && cmake --install build --prefix build' }
-```
-
+| Keys | Action |
+|------|--------|
+| `<leader>sf` / `<leader>sg` | find files / live grep |
+| `<leader><space>` | open buffers |
+| `-` / `<A-n>` | file explorer (oil) |
+| `<Tab>` / `<S-Tab>` / `<C-e>` | next / previous / close buffer |
+| `<C-h/j/k/l>` | move between windows and tmux panes |
+| `gd` `gr` `gI` `K` `<leader>rn` `<leader>ca` | LSP navigation, hover, rename, code action |
+| `[d` / `]d` / `<leader>e` / `<leader>q` | diagnostics: previous / next / float / list |
+| `<leader>cf` | format buffer (`:FormatToggle` disables format on save) |
+| `<F5>` `<leader>b` `<F7>` | debugger: continue, breakpoint, toggle UI |
+| `<C-t>` / `<leader>gl` | floating terminal / lazygit |

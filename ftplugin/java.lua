@@ -1,17 +1,29 @@
-local home = os.getenv 'HOME'
-local workspace_path = home .. '/.local/share/nvim/jdtls-workspace/'
-local project_name = vim.fn.fnamemodify(vim.fn.getcwd(), ':p:h:t')
-local workspace_dir = workspace_path .. project_name
-
-local status, jdtls = pcall(require, 'jdtls')
-if not status then
+-- Runs for every Java buffer and starts (or attaches to) jdtls through nvim-jdtls.
+local ok, jdtls = pcall(require, 'jdtls')
+if not ok then
   return
 end
-local extendedClientCapabilities = jdtls.extendedClientCapabilities
 
-local config = {
+local mason_jdtls = vim.fn.stdpath 'data' .. '/mason/packages/jdtls'
+local root_dir = require('jdtls.setup').find_root { '.git', 'mvnw', 'gradlew', 'pom.xml', 'build.gradle' }
+local project_name = vim.fn.fnamemodify(root_dir or vim.fn.getcwd(), ':p:h:t')
+local workspace_dir = vim.fn.stdpath 'data' .. '/jdtls-workspace/' .. project_name
+
+-- jdtls requires JDK 21+; look for one before falling back to whatever `java` is on PATH
+local function find_java()
+  local candidates = vim.fn.glob(vim.fn.expand '~/.asdf/installs/java/temurin-21*/bin/java', true, true)
+  table.insert(candidates, '/opt/homebrew/opt/openjdk@21/bin/java')
+  for _, path in ipairs(candidates) do
+    if vim.fn.executable(path) == 1 then
+      return path
+    end
+  end
+  return 'java'
+end
+
+jdtls.start_or_attach {
   cmd = {
-    'java',
+    find_java(),
     '-Declipse.application=org.eclipse.jdt.ls.core.id1',
     '-Dosgi.bundles.defaultStartLevel=4',
     '-Declipse.product=org.eclipse.jdt.ls.core.product',
@@ -23,55 +35,43 @@ local config = {
     'java.base/java.util=ALL-UNNAMED',
     '--add-opens',
     'java.base/java.lang=ALL-UNNAMED',
-    '-javaagent:' .. home .. '/.local/share/nvim/mason/packages/jdtls/lombok.jar',
+    '-javaagent:' .. mason_jdtls .. '/lombok.jar',
     '-jar',
-    vim.fn.glob(home .. '/.local/share/nvim/mason/packages/jdtls/plugins/org.eclipse.equinox.launcher_*.jar'),
+    vim.fn.glob(mason_jdtls .. '/plugins/org.eclipse.equinox.launcher_*.jar'),
     '-configuration',
-    home .. '/.local/share/nvim/mason/packages/jdtls/config_mac',
+    mason_jdtls .. '/config_mac_arm',
     '-data',
     workspace_dir,
   },
-  root_dir = require('jdtls.setup').find_root { '.git', 'mvnw', 'gradlew', 'pom.xml', 'build.gradle' },
-
+  root_dir = root_dir,
+  capabilities = require('cmp_nvim_lsp').default_capabilities(),
   settings = {
     java = {
       signatureHelp = { enabled = true },
-      extendedClientCapabilities = extendedClientCapabilities,
-      maven = {
-        downloadSources = true,
-      },
-      referencesCodeLens = {
-        enabled = true,
-      },
-      references = {
-        includeDecompiledSources = true,
-      },
-      inlayHints = {
-        parameterNames = {
-          enabled = 'all', -- literals, all, none
-        },
-      },
-      format = {
-        enabled = false,
-      },
+      extendedClientCapabilities = jdtls.extendedClientCapabilities,
+      maven = { downloadSources = true },
+      referencesCodeLens = { enabled = true },
+      references = { includeDecompiledSources = true },
+      inlayHints = { parameterNames = { enabled = 'all' } },
+      format = { enabled = false },
     },
   },
-
-  init_options = {
-    bundles = {
-      -- vim.fn.glob(home ..
-      -- '/.local/share/nvim/debug-servers/java-debug/com.microsoft.java.debug.plugin/target/com.microsoft.java.debug.plugin-*.jar'),
-      -- vim.fn.glob(home .. '/.local/share/nvim/debug-servers/vscode-java-test/server/*.jar'),
-    },
-  },
+  init_options = { bundles = {} },
 }
-require('jdtls').start_or_attach(config)
 
-vim.keymap.set('n', '<leader>co', "<Cmd>lua require'jdtls'.organize_imports()<CR>", { desc = 'Organize Imports' })
-vim.keymap.set('n', '<leader>crv', "<Cmd>lua require('jdtls').extract_variable()<CR>", { desc = 'Extract Variable' })
-vim.keymap.set('v', '<leader>crv', "<Esc><Cmd>lua require('jdtls').extract_variable(true)<CR>",
-  { desc = 'Extract Variable' })
-vim.keymap.set('n', '<leader>crc', "<Cmd>lua require('jdtls').extract_constant()<CR>", { desc = 'Extract Constant' })
-vim.keymap.set('v', '<leader>crc', "<Esc><Cmd>lua require('jdtls').extract_constant(true)<CR>",
-  { desc = 'Extract Constant' })
-vim.keymap.set('v', '<leader>crm', "<Esc><Cmd>lua require('jdtls').extract_method(true)<CR>", { desc = 'Extract Method' })
+local function map(mode, lhs, rhs, desc)
+  vim.keymap.set(mode, lhs, rhs, { buffer = true, desc = desc })
+end
+
+map('n', '<leader>co', jdtls.organize_imports, 'Java: [O]rganize imports')
+map('n', '<leader>crv', jdtls.extract_variable, 'Java: extract [V]ariable')
+map('v', '<leader>crv', function()
+  jdtls.extract_variable(true)
+end, 'Java: extract [V]ariable')
+map('n', '<leader>crc', jdtls.extract_constant, 'Java: extract [C]onstant')
+map('v', '<leader>crc', function()
+  jdtls.extract_constant(true)
+end, 'Java: extract [C]onstant')
+map('v', '<leader>crm', function()
+  jdtls.extract_method(true)
+end, 'Java: extract [M]ethod')
