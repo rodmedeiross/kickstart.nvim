@@ -1,86 +1,81 @@
 -- Syntax-aware highlighting, indentation, text objects and context.
--- Both plugins are pinned to `master`: upstream froze it in 2025 and the `main` rewrite has a different API.
+-- Parsers come from lua/langs and are built with the tree-sitter CLI and a C compiler.
 return {
   {
     'nvim-treesitter/nvim-treesitter',
-    branch = 'master',
+    branch = 'main',
     lazy = false,
     build = ':TSUpdate',
-    dependencies = { { 'nvim-treesitter/nvim-treesitter-textobjects', branch = 'master' } },
     config = function()
-      ---@diagnostic disable-next-line: missing-fields
-      require('nvim-treesitter.configs').setup {
-        ensure_installed = {
-          'bash',
-          'c',
-          'c_sharp',
-          'cpp',
-          'css',
-          'dockerfile',
-          'go',
-          'gomod',
-          'haskell',
-          'html',
-          'java',
-          'javascript',
-          'json',
-          'kotlin',
-          'lua',
-          'markdown',
-          'markdown_inline',
-          'ocaml',
-          'python',
-          'regex',
-          'ruby',
-          'rust',
-          'sql',
-          'toml',
-          'tsx',
-          'typescript',
-          'vim',
-          'vimdoc',
-          'yaml',
-        },
-        auto_install = true,
-        highlight = { enable = true },
-        indent = { enable = true },
-        incremental_selection = {
-          enable = true,
-          keymaps = {
-            init_selection = '<c-space>',
-            node_incremental = '<c-space>',
-            scope_incremental = '<c-s>',
-            node_decremental = '<M-space>',
-          },
-        },
-        textobjects = {
-          select = {
-            enable = true,
-            lookahead = true,
-            keymaps = {
-              ['aa'] = '@parameter.outer',
-              ['ia'] = '@parameter.inner',
-              ['af'] = '@function.outer',
-              ['if'] = '@function.inner',
-              ['ac'] = '@class.outer',
-              ['ic'] = '@class.inner',
-            },
-          },
-          move = {
-            enable = true,
-            set_jumps = true,
-            goto_next_start = { [']m'] = '@function.outer', [']]'] = '@class.outer' },
-            goto_next_end = { [']M'] = '@function.outer', [']['] = '@class.outer' },
-            goto_previous_start = { ['[m'] = '@function.outer', ['[['] = '@class.outer' },
-            goto_previous_end = { ['[M'] = '@function.outer', ['[]'] = '@class.outer' },
-          },
-          swap = {
-            enable = true,
-            swap_next = { ['<leader>a'] = '@parameter.inner' },
-            swap_previous = { ['<leader>A'] = '@parameter.inner' },
-          },
-        },
+      local function install_parsers()
+        if vim.fn.executable 'tree-sitter' == 1 then
+          require('nvim-treesitter').install(require('langs').treesitter())
+        end
+      end
+
+      -- On a fresh machine the CLI only exists after Mason finishes its first run
+      install_parsers()
+      vim.api.nvim_create_autocmd('User', { pattern = 'MasonToolsUpdateCompleted', callback = install_parsers })
+
+      vim.api.nvim_create_autocmd('FileType', {
+        group = vim.api.nvim_create_augroup('treesitter-start', { clear = true }),
+        callback = function(args)
+          if pcall(vim.treesitter.start, args.buf) then
+            vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          end
+        end,
+      })
+    end,
+  },
+  {
+    'nvim-treesitter/nvim-treesitter-textobjects',
+    branch = 'main',
+    event = 'VeryLazy',
+    config = function()
+      require('nvim-treesitter-textobjects').setup {
+        select = { lookahead = true },
+        move = { set_jumps = true },
       }
+
+      local select = require 'nvim-treesitter-textobjects.select'
+      local move = require 'nvim-treesitter-textobjects.move'
+      local swap = require 'nvim-treesitter-textobjects.swap'
+      local map = vim.keymap.set
+
+      local selections = {
+        aa = '@parameter.outer',
+        ia = '@parameter.inner',
+        af = '@function.outer',
+        ['if'] = '@function.inner',
+        ac = '@class.outer',
+        ic = '@class.inner',
+      }
+      for keys, query in pairs(selections) do
+        map({ 'x', 'o' }, keys, function()
+          select.select_textobject(query, 'textobjects')
+        end, { desc = 'Select ' .. query })
+      end
+
+      local jumps = {
+        goto_next_start = { [']m'] = '@function.outer', [']]'] = '@class.outer' },
+        goto_next_end = { [']M'] = '@function.outer', [']['] = '@class.outer' },
+        goto_previous_start = { ['[m'] = '@function.outer', ['[['] = '@class.outer' },
+        goto_previous_end = { ['[M'] = '@function.outer', ['[]'] = '@class.outer' },
+      }
+      for jump, keymaps in pairs(jumps) do
+        for keys, query in pairs(keymaps) do
+          map({ 'n', 'x', 'o' }, keys, function()
+            move[jump](query, 'textobjects')
+          end, { desc = jump .. ' ' .. query })
+        end
+      end
+
+      map('n', '<leader>a', function()
+        swap.swap_next '@parameter.inner'
+      end, { desc = 'Swap with next parameter' })
+      map('n', '<leader>A', function()
+        swap.swap_previous '@parameter.inner'
+      end, { desc = 'Swap with previous parameter' })
     end,
   },
   {

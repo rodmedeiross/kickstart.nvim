@@ -1,7 +1,5 @@
--- Debug Adapter Protocol client. Adapters and launch configurations are declared
--- per language in plugins/dap/languages/*.lua; the UI lives in plugins/dap/dap-ui.lua.
-local languages = { 'go', 'javascript', 'dotnet' }
-
+-- Debug Adapter Protocol client. Adapters and launch configurations are declared per
+-- language in lua/langs; the UI lives in plugins/dap/dap-ui.lua.
 local function dap_fn(name)
   return function()
     require('dap')[name]()
@@ -10,11 +8,7 @@ end
 
 return {
   'mfussenegger/nvim-dap',
-  dependencies = {
-    'rcarriga/nvim-dap-ui',
-    -- launch.json files often contain comments, which plain JSON cannot parse
-    { 'Joakker/lua-json5', build = './install.sh' },
-  },
+  dependencies = { 'rcarriga/nvim-dap-ui' },
   keys = {
     { '<F5>', dap_fn 'continue', desc = 'Debug: Start/Continue' },
     { '<leader>di', dap_fn 'step_into', desc = 'Debug: Step [I]nto' },
@@ -40,15 +34,13 @@ return {
   },
   config = function()
     local dap = require 'dap'
+    local languages = require('langs').dap()
 
-    for _, language in ipairs(languages) do
-      local spec = require('plugins.dap.languages.' .. language)
-      for name, adapter in pairs(spec.adapters) do
-        dap.adapters[name] = adapter
-      end
-      for filetype, configurations in pairs(spec.configurations) do
-        dap.configurations[filetype] = configurations
-      end
+    for name, adapter in pairs(languages.adapters) do
+      dap.adapters[name] = adapter
+    end
+    for filetype, configurations in pairs(languages.configurations) do
+      dap.configurations[filetype] = configurations
     end
 
     -- .vscode/launch.json is read automatically on continue; map its types to filetypes
@@ -56,11 +48,6 @@ return {
     local js_filetypes = { 'typescript', 'javascript', 'typescriptreact', 'javascriptreact' }
     for _, type in ipairs { 'pwa-node', 'node', 'chrome', 'pwa-chrome' } do
       vscode.type_to_filetypes[type] = js_filetypes
-    end
-
-    local has_json5, json5 = pcall(require, 'json5')
-    if has_json5 then
-      vscode.json_decode = json5.parse
     end
   end,
 }

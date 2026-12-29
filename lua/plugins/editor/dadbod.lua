@@ -1,4 +1,4 @@
--- Database client (:DBUI). SQL completion is wired in plugins/coding/cmp.lua
+-- Database client (:DBUI). SQL completion is wired in plugins/coding/completion.lua
 return {
   'tpope/vim-dadbod',
   'kristijanhusak/vim-dadbod-completion',

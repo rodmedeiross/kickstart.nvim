@@ -7,18 +7,10 @@ end
 
 return {
   'nvim-telescope/telescope.nvim',
-  branch = '0.1.x',
   cmd = 'Telescope',
   dependencies = {
     'nvim-lua/plenary.nvim',
     'nvim-telescope/telescope-ui-select.nvim',
-    {
-      'nvim-telescope/telescope-fzf-native.nvim',
-      build = 'make',
-      cond = function()
-        return vim.fn.executable 'make' == 1
-      end,
-    },
   },
   keys = {
     { '<leader>?', builtin 'oldfiles', desc = '[?] Recently opened files' },
@@ -57,7 +49,6 @@ return {
       },
     }
 
-    pcall(telescope.load_extension, 'fzf')
     pcall(telescope.load_extension, 'ui-select')
     pcall(telescope.load_extension, 'noice')
   end,

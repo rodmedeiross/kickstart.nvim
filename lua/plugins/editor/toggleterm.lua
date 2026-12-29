@@ -3,6 +3,10 @@ local terminals = {}
 
 local function float_terminal(cmd, extra)
   return function()
+    if vim.fn.executable(cmd) == 0 then
+      vim.notify(cmd .. ' is not installed', vim.log.levels.WARN)
+      return
+    end
     if not terminals[cmd] then
       local Terminal = require('toggleterm.terminal').Terminal
       local opts = vim.tbl_extend('force', { cmd = cmd, direction = 'float', hidden = true, float_opts = { border = 'double' } }, extra or {})

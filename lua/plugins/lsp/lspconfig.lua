@@ -1,23 +1,5 @@
--- Language servers. nvim-lspconfig ships the defaults for each server;
--- per-server overrides live in after/lsp/<name>.lua and are merged by Neovim.
--- Java is started by nvim-jdtls instead (ftplugin/java.lua).
-local servers = {
-  'buf_ls',
-  'clangd',
-  'csharp_ls',
-  'fsautocomplete',
-  'golangci_lint_ls',
-  'gopls',
-  'hls', -- installed by GHCup, not Mason
-  'html',
-  'kotlin_lsp',
-  'lua_ls',
-  'pyright',
-  'rust_analyzer',
-  'tailwindcss',
-  'ts_ls',
-}
-
+-- Language servers. nvim-lspconfig ships the defaults for each server; which servers run
+-- and how they differ from the defaults is declared per language in lua/langs.
 local function on_attach(args)
   local bufnr = args.buf
   local client = vim.lsp.get_client_by_id(args.data.client_id)
@@ -55,12 +37,18 @@ return {
   event = { 'BufReadPre', 'BufNewFile' },
   dependencies = {
     'mason-org/mason.nvim',
-    'hrsh7th/cmp-nvim-lsp',
+    'saghen/blink.cmp',
     { 'j-hui/fidget.nvim', opts = {} },
   },
   config = function()
-    vim.lsp.config('*', { capabilities = require('cmp_nvim_lsp').default_capabilities() })
-    vim.lsp.enable(servers)
+    vim.lsp.config('*', { capabilities = require('blink.cmp').get_lsp_capabilities() })
+
+    for server, overrides in pairs(require('langs').servers()) do
+      if next(overrides) then
+        vim.lsp.config(server, overrides)
+      end
+      vim.lsp.enable(server)
+    end
 
     vim.diagnostic.config {
       virtual_text = true,
