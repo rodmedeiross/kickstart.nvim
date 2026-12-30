@@ -85,6 +85,17 @@ Adding a language is adding a file; removing one is deleting its file.
 | `kotlin` | a JDK installed | kotlin_lsp |
 | `haskell` | `haskell-language-server-wrapper` (from GHCup) | hls |
 
+### Haskell server version per project
+
+Each HLS release only supports some GHC versions, so a project on an older GHC needs an older HLS. Install it next to the default one (`--no-set` keeps the default) and pin it in a `.hls-version` file at the project root, the way `.tool-versions` works for asdf:
+
+```sh
+ghcup install hls 2.9.0.0 --no-set
+echo 2.9.0.0 > .hls-version
+```
+
+With the file, the server starts through `ghcup run --hls <version>`. Without it, the default HLS is used.
+
 ## Prerequisites
 
 Installed by the bootstrap script:
