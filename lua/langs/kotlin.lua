@@ -11,6 +11,6 @@ return {
     if not launcher then
       return { kotlin_lsp = {} }
     end
-    return { kotlin_lsp = { cmd = { launcher, '--stdio' } } }
+    return { kotlin_lsp = { cmd = { vim.fn.exepath(launcher), '--stdio' } } }
   end,
 }

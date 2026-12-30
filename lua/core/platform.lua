@@ -32,6 +32,15 @@ function M.first_executable(names)
   return nil
 end
 
+-- Visual Studio Build Tools are usable without being on PATH
+function M.has_msvc()
+  local program_files = vim.env['ProgramFiles(x86)']
+  if not program_files then
+    return false
+  end
+  return vim.uv.fs_stat(vim.fs.joinpath(program_files, 'Microsoft Visual Studio', 'Installer', 'vswhere.exe')) ~= nil
+end
+
 -- macOS always ships /usr/bin/java, a stub that only works once a JDK is installed
 function M.has_java()
   local java = vim.fn.exepath 'java'

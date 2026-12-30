@@ -20,7 +20,12 @@ return {
       vim.api.nvim_create_autocmd('FileType', {
         group = vim.api.nvim_create_augroup('treesitter-start', { clear = true }),
         callback = function(args)
-          if pcall(vim.treesitter.start, args.buf) then
+          if not pcall(vim.treesitter.start, args.buf) then
+            return
+          end
+          -- Parsers without indentation rules keep the indent of the filetype plugin
+          local lang = vim.treesitter.language.get_lang(vim.bo[args.buf].filetype)
+          if lang and vim.treesitter.query.get(lang, 'indents') then
             vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
           end
         end,

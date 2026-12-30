@@ -3,7 +3,8 @@
 Personal Neovim configuration for macOS, Linux and Windows. Plugins are managed by
 [lazy.nvim](https://github.com/folke/lazy.nvim) and external tools by [Mason](https://github.com/mason-org/mason.nvim).
 
-**Requires Neovim 0.12+.**
+**Requires Neovim 0.12+.** There is a tour with the install steps, in English and Portuguese, at
+<https://rodmedeiross.github.io/kickstart.nvim/>.
 
 ## Install
 
@@ -23,7 +24,9 @@ git clone https://github.com/rodmedeiross/kickstart.nvim.git "$env:LOCALAPPDATA\
 nvim
 ```
 
-The bootstrap script installs what the editor itself needs. On the first start lazy.nvim installs the
+git has to be there before the clone (`winget install Git.Git` on Windows, the system package manager
+on Linux, and macOS offers to install it on first use). The bootstrap script installs the rest of what
+the editor itself needs. On the first start lazy.nvim installs the
 plugins, Mason installs the tools of every active language and the treesitter parsers are compiled.
 `:checkhealth langs` shows what is active, what is off and what is missing on the machine.
 
@@ -43,6 +46,7 @@ lua/plugins/        one file per plugin, grouped by area
   lsp/              Mason, language servers
   dap/              debugger and its UI
 scripts/            bootstrap.sh (macOS, Linux) and bootstrap.ps1 (Windows)
+docs/               landing page served by GitHub Pages
 ```
 
 Nothing under `lua/plugins` knows about a specific language. Adding a plugin is dropping a spec file in
@@ -103,7 +107,7 @@ Installed by the bootstrap script:
 | Dependency | Purpose |
 |------------|---------|
 | Neovim 0.12+ | |
-| git | lazy.nvim and Mason |
+| git (when it was cloned some other way) | lazy.nvim and Mason |
 | C compiler (Xcode tools, gcc, MSVC Build Tools) | compiles treesitter parsers |
 | curl, tar, unzip, gzip (7zip on Windows) | Mason downloads |
 | ripgrep, fd | Telescope |
@@ -129,3 +133,16 @@ Leader is `<Space>`. `<leader>` followed by a pause shows the available groups (
 | `]m` `[m` `]]` `[[` | jump between functions and classes |
 | `<F5>` `<leader>b` `<F7>` | debugger: continue, breakpoint, toggle UI |
 | `<C-t>` / `<leader>gl` | floating terminal / lazygit |
+
+## Landing page
+
+`docs/index.html` is the page GitHub Pages serves. It is one static file, with no build step and nothing
+loaded from other hosts. To see it locally:
+
+```sh
+python3 -m http.server --directory docs
+```
+
+Texts sit next to each other as `<span lang="pt">` and `<span lang="en">`, and the strings the script
+generates are in its `T` table. The install commands, the language table and the keymaps are repeated
+there, so a change to them here needs the same change in the page.

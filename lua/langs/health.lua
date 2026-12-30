@@ -7,15 +7,6 @@ local function sorted_keys(tbl)
   return keys
 end
 
--- Visual Studio Build Tools are found by the parser build without being on PATH
-local function msvc_installed()
-  local program_files = vim.env['ProgramFiles(x86)']
-  if not program_files then
-    return false
-  end
-  return vim.uv.fs_stat(vim.fs.joinpath(program_files, 'Microsoft Visual Studio', 'Installer', 'vswhere.exe')) ~= nil
-end
-
 local function check_editor()
   local health = vim.health
   local platform = require 'core.platform'
@@ -31,7 +22,7 @@ local function check_editor()
     { names = { 'git' }, why = 'plugin manager' },
     { names = { 'curl', 'wget' }, why = 'Mason and parser downloads' },
     { names = { 'tar' }, why = 'Mason and parser downloads' },
-    { names = { 'cc', 'gcc', 'clang', 'cl', 'zig' }, why = 'compiles treesitter parsers', found_elsewhere = msvc_installed },
+    { names = { 'cc', 'gcc', 'clang', 'cl', 'zig' }, why = 'compiles treesitter parsers', found_elsewhere = platform.has_msvc },
     { names = { 'tree-sitter' }, why = 'builds treesitter parsers (Mason installs it on first start)' },
     { names = { 'rg' }, why = 'live grep in Telescope' },
   }

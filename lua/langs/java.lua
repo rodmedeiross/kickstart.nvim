@@ -87,7 +87,7 @@ return {
         cmd_env = { JAVA_HOME = find_jdk() },
         cmd = function(dispatchers, config)
           local project = vim.fs.basename(config.root_dir or vim.fn.getcwd())
-          local cmd = { 'jdtls', '-data', vim.fs.joinpath(vim.fn.stdpath 'cache', 'jdtls', 'workspace', project) }
+          local cmd = { require('core.platform').mason_bin 'jdtls', '-data', vim.fs.joinpath(vim.fn.stdpath 'cache', 'jdtls', 'workspace', project) }
           if vim.uv.fs_stat(lombok) then
             table.insert(cmd, '--jvm-arg=-javaagent:' .. lombok)
           end
